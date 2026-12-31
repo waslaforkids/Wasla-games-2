@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ألعاب وصلة للأطفال - مع حمزة</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-main: 'Cairo', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: var(--font-main);
+      background: linear-gradient(135deg, #fef9c3 0%, #e0f2fe 50%, #fce7f3 100%);
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    /* Animated bubbly buttons */
+    .btn-kid {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+    }
+    .btn-kid:hover {
+      transform: translateY(-3px) scale(1.02);
+    }
+    .btn-kid:active {
+      transform: translateY(2px) scale(0.96);
+    }
+
+    /* Floating animation for decorative icons */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(4deg); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    /* Gentle shake for wrong tap */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-2deg); }
+      40% { transform: translateX(6px) rotate(2deg); }
+      60% { transform: translateX(-4px) rotate(-1deg); }
+      80% { transform: translateX(4px) rotate(1deg); }
+    }
+    .shake {
+      animation: gentleShake 0.4s ease-in-out;
+    }
+
+    /* Hint pulse ring */
+    @keyframes hintPulse {
+      0% { transform: scale(0.85); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.6; }
+      100% { transform: scale(0.85); opacity: 1; }
+    }
+    .hint-pulse {
+      animation: hintPulse 0.8s ease-in-out infinite;
+    }
+
+    /* Wiggle for clutter hint */
+    @keyframes wiggleGlow {
+      0%, 100% { transform: scale(1.15) rotate(-10deg); filter: drop-shadow(0 0 14px #facc15); }
+      50% { transform: scale(1.3) rotate(10deg); filter: drop-shadow(0 0 22px #f59e0b); }
+    }
+    .hint-wiggle {
+      animation: wiggleGlow 0.55s ease-in-out infinite;
+      z-index: 40 !important;
+    }
+
+    /* Found circle pop in */
+    @keyframes circlePop {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .circle-pop {
+      animation: circlePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Flying item clone */
+    .flying-item {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.68s ease;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25));
+    }
+
+    /* Sparkle burst particle */
+    @keyframes sparkleOut {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+    }
+    .sparkle-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 10000;
+      font-size: 1.4rem;
+      animation: sparkleOut 0.7s ease-out forwards;
+    }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    /* Clutter stage scene container */
+    .clutter-scene {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 310px;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      box-shadow: inset 0 4px 12px rgba(0,0,0,0.08), 0 10px 25px rgba(0,0,0,0.1);
+    }
+    @media (max-width: 640px) {
+      .clutter-scene {
+        aspect-ratio: 4 / 3.4;
+        min-height: 320px;
+      }
+    }
+
+    .clutter-item {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.25s ease;
+      line-height: 1;
+    }
+    .clutter-item:hover {
+      transform: translate(-50%, -50%) scale(1.12);
+    }
+    .clutter-item.found-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.3);
+    }
+
+    /* Target box glow when item arrives */
+    @keyframes slotCelebrate {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.15); box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.35); }
+      100% { transform: scale(1); }
+    }
+    .slot-celebrate {
+      animation: slotCelebrate 0.5s ease;
+    }
+
+    /* Screen transitions */
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: block;
+      animation: fadeSlideIn 0.35s ease;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* SVG difference scene styling */
+    .diff-scene-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      background: #fff;
+      border: 4px solid #fff;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .diff-scene-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+    }
+    .diff-circle-found {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      background: rgba(34, 197, 94, 0.22);
+      border: 5px solid #16a34a;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.75), inset 0 0 10px rgba(255, 255, 255, 0.5);
+      pointer-events: none;
+      animation: circlePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .diff-circle-hint {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      background: rgba(250, 204, 21, 0.22);
+      border: 5px dashed #f59e0b;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+      pointer-events: none;
+      animation: hintPulse 0.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5 md:p-6 text-slate-800">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Main Container -->
+  <div class="max-w-6xl mx-auto">
+
+    <!-- Top Brand Header -->
+    <header class="flex items-center justify-between gap-3 mb-4 sm:mb-6 bg-white/85 backdrop-blur-md px-4 py-3 rounded-3xl shadow-md border-2 border-white">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-md animate-float">
+          ⭐
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl font-black text-indigo-700 leading-tight">ألعاب وصلة للأطفال</h1>
+          <p class="text-xs sm:text-sm font-bold text-slate-500">أهلاً يا حمزة البطل! جاهز نلعب؟</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="sound-toggle" onclick="toggleSound()" class="btn-kid bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold px-3 py-2 rounded-2xl text-sm sm:text-base border-2 border-sky-200" title="الصوت">
+          🔊 <span class="hidden sm:inline">الصوت</span>
+        </button>
+        <button id="header-home-btn" onclick="goHome()" class="hidden btn-kid bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-bold px-3 py-2 rounded-2xl text-sm sm:text-base border-2 border-indigo-200">
+          🏠 <span class="hidden sm:inline">الرئيسية</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== HOME SCREEN ==================== -->
+    <section id="screen-home" class="screen active">
+      <div class="text-center mb-6 sm:mb-8">
+        <div class="inline-block bg-white/90 px-5 py-2 rounded-full shadow-sm border-2 border-amber-200 text-amber-600 font-extrabold text-sm sm:text-base mb-3">
+          🎮 اختار لعبتك المفضلة
+        </div>
+        <h2 class="text-2xl sm:text-4xl font-black text-slate-800 drop-shadow-sm">
+          يلا نشغّل تركيزنا ونكسب النجوم! 🌟
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7 max-w-4xl mx-auto">
+        <!-- Card 1: Spot the Differences -->
+        <button onclick="openLevelSelect('diff')" class="btn-kid text-right bg-gradient-to-br from-emerald-400 via-teal-400 to-cyan-500 p-1.5 rounded-[2rem] shadow-xl">
+          <div class="bg-white rounded-[1.75rem] p-5 sm:p-7 h-full flex flex-col items-center text-center">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-emerald-50 border-4 border-emerald-200 flex items-center justify-center text-5xl sm:text-6xl mb-4 shadow-inner">
+              🔍
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black text-emerald-700 mb-2">طلع الاختلافات</h3>
+            <p class="text-slate-600 font-bold text-sm sm:text-base mb-5 leading-relaxed">
+              <span class="text-emerald-600 font-black">10 مراحل</span> ممتعة! قارن بين الصورتين وطلّع الـ 5 اختلافات المستخبية!
+            </p>
+            <div class="mt-auto w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-lg py-3 rounded-2xl shadow-md">
+              اختار المرحلة (1 - 10) ▶️
+            </div>
+          </div>
+        </button>
+
+        <!-- Card 2: Find in Clutter -->
+        <button onclick="openLevelSelect('clutter')" class="btn-kid text-right bg-gradient-to-br from-amber-400 via-orange-400 to-pink-500 p-1.5 rounded-[2rem] shadow-xl">
+          <div class="bg-white rounded-[1.75rem] p-5 sm:p-7 h-full flex flex-col items-center text-center">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-amber-50 border-4 border-amber-200 flex items-center justify-center text-5xl sm:text-6xl mb-4 shadow-inner">
+              🧺
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-black text-orange-600 mb-2">دور في الكركبة</h3>
+            <p class="text-slate-600 font-bold text-sm sm:text-base mb-5 leading-relaxed">
+              <span class="text-orange-600 font-black">10 مراحل</span> بتتلخبط كل مرة! لاقي الحاجات وحطها في صندوقها!
+            </p>
+            <div class="mt-auto w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black text-lg py-3 rounded-2xl shadow-md">
+              اختار المرحلة (1 - 10) ▶️
+            </div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== LEVEL SELECTOR SCREEN ==================== -->
+    <section id="screen-levels" class="screen">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white/90 rounded-3xl px-4 py-3 shadow-md border-2 border-white mb-5">
+        <div class="flex items-center gap-3">
+          <span id="levels-icon" class="text-3xl">🔍</span>
+          <div>
+            <h2 id="levels-title" class="text-xl sm:text-2xl font-black text-indigo-700 leading-tight">اختار المرحلة</h2>
+            <p class="text-xs sm:text-sm font-bold text-slate-500">10 مراحل متنوعة وممتعة لحمزة البطل!</p>
+          </div>
+        </div>
+        <button onclick="goHome()" class="btn-kid bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-2xl border-2 border-slate-200 text-sm sm:text-base">
+          رجوع ↩️
+        </button>
+      </div>
+
+      <div id="levels-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4 max-w-5xl mx-auto">
+        <!-- Level cards populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== GAME 1: SPOT THE DIFFERENCES ==================== -->
+    <section id="screen-diff" class="screen">
+      <!-- Game Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white/90 rounded-3xl px-4 py-3 shadow-md border-2 border-white mb-4">
+        <div class="flex items-center gap-3">
+          <span id="diff-stage-icon" class="text-2xl">🔍</span>
+          <div>
+            <h2 id="diff-stage-title" class="text-lg sm:text-xl font-black text-emerald-700 leading-tight">طلع الاختلافات</h2>
+            <p class="text-xs sm:text-sm font-bold text-slate-500">دوس على أي اختلاف في الصورة اللي تعجبك</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="bg-emerald-50 border-2 border-emerald-200 px-3 sm:px-4 py-1.5 rounded-2xl font-black text-emerald-700 text-sm sm:text-lg">
+            الاختلافات: <span id="diff-score">0</span> / 5
+          </div>
+          <button onclick="giveDiffHint()" class="btn-kid bg-amber-400 hover:bg-amber-300 text-amber-950 font-black px-3 sm:px-4 py-2 rounded-2xl shadow-md border-b-4 border-amber-600 text-sm sm:text-base">
+            تلميح 💡
+          </button>
+          <button onclick="openLevelSelect('diff')" class="btn-kid bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold px-3 py-2 rounded-2xl border-2 border-emerald-200 text-sm sm:text-base" title="المراحل">
+            📋
+          </button>
+          <button onclick="startDiffGame(currentDiffStageIndex)" class="btn-kid bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-2xl border-2 border-slate-200 text-sm sm:text-base" title="إعادة">
+            🔄
+          </button>
+        </div>
+      </div>
+
+      <!-- Two Side-by-Side Scenes (stack on mobile) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <div>
+          <div class="text-center mb-2">
+            <span class="inline-block bg-emerald-600 text-white font-bold px-4 py-1 rounded-full text-sm shadow">الصورة الأولى</span>
+          </div>
+          <div id="diff-scene-1" class="diff-scene-wrap" onclick="handleDiffClick(event, 1)">
+            <!-- SVG injected by JS -->
+          </div>
+        </div>
+
+        <div>
+          <div class="text-center mb-2">
+            <span class="inline-block bg-sky-600 text-white font-bold px-4 py-1 rounded-full text-sm shadow">الصورة الثانية</span>
+          </div>
+          <div id="diff-scene-2" class="diff-scene-wrap" onclick="handleDiffClick(event, 2)">
+            <!-- SVG injected by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Status Chips -->
+      <div class="mt-4 flex flex-wrap justify-center gap-2" id="diff-chips">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== GAME 2: FIND IN CLUTTER ==================== -->
+    <section id="screen-clutter" class="screen">
+      <!-- Stage Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white/90 rounded-3xl px-4 py-3 shadow-md border-2 border-white mb-4">
+        <div class="flex items-center gap-3">
+          <span id="clutter-stage-icon" class="text-2xl">🏠</span>
+          <div>
+            <h2 id="clutter-stage-title" class="text-lg sm:text-xl font-black text-orange-600 leading-tight">دور في الكركبة: أدوات البيت</h2>
+            <p class="text-xs sm:text-sm font-bold text-slate-500">لاقي الحاجات المكتوبة على الصناديق ودوس عليها!</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="bg-orange-50 border-2 border-orange-200 px-3 sm:px-4 py-1.5 rounded-2xl font-black text-orange-700 text-sm sm:text-lg">
+            اللي لقيته: <span id="clutter-score">0</span> / <span id="clutter-total">5</span>
+          </div>
+          <button onclick="giveClutterHint()" class="btn-kid bg-amber-400 hover:bg-amber-300 text-amber-950 font-black px-3 sm:px-4 py-2 rounded-2xl shadow-md border-b-4 border-amber-600 text-sm sm:text-base">
+            تلميح 💡
+          </button>
+          <button onclick="openLevelSelect('clutter')" class="btn-kid bg-orange-100 hover:bg-orange-200 text-orange-800 font-bold px-3 py-2 rounded-2xl border-2 border-orange-200 text-sm sm:text-base" title="المراحل">
+            📋
+          </button>
+          <button onclick="startClutterGame(currentStageIndex)" class="btn-kid bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-2 rounded-2xl border-2 border-slate-200 text-sm sm:text-base" title="لخبطة جديدة">
+            🔀
+          </button>
+        </div>
+      </div>
+
+      <!-- Collection Tray / Labeled Boxes (الصناديق والأطباق المطلوبة) -->
+      <div class="bg-white/90 rounded-3xl p-3 sm:p-4 shadow-md border-2 border-amber-200 mb-4">
+        <div class="text-center mb-2">
+          <span class="text-xs sm:text-sm font-extrabold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
+            📦 الصناديق المطلوبة (دوس على الحاجة في الصورة عشان تطير وتتحط في صندوقها)
+          </span>
+        </div>
+        <div id="clutter-tray" class="grid grid-cols-5 gap-2 sm:gap-3">
+          <!-- Target boxes populated by JS -->
+        </div>
+      </div>
+
+      <!-- Cluttered Scene Area -->
+      <div id="clutter-scene" class="clutter-scene border-4 border-white" onclick="handleClutterBackgroundClick(event)">
+        <!-- Decor and items injected by JS -->
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== CELEBRATION OVERLAY ==================== -->
+  <div id="celebration-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-[2.5rem] p-6 sm:p-8 max-w-md w-full text-center shadow-2xl border-4 border-amber-300 circle-pop">
+      <div class="text-6xl sm:text-7xl mb-3 animate-float">🏆</div>
+      <div class="flex justify-center gap-1 text-3xl mb-3">
+        <span>⭐</span><span>⭐</span><span>⭐</span>
+      </div>
+      <h3 id="modal-title" class="text-2xl sm:text-3xl font-black text-indigo-700 mb-2 leading-snug">
+        برافو يا حمزة!
+      </h3>
+      <p id="modal-subtitle" class="text-slate-600 font-bold text-base sm:text-lg mb-6">
+        أنت بطل وتركيزك عالي جداً!
+      </p>
+      <div id="modal-buttons" class="flex flex-col sm:flex-row gap-3 justify-center">
+        <!-- Buttons injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. SOUND EFFECTS (WEB AUDIO API - NO EXTERNAL FILES)
+    ===================================================================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('sound-toggle');
+      if (btn) {
+        btn.innerHTML = soundEnabled
+          ? '🔊 <span class="hidden sm:inline">الصوت</span>'
+          : '🔇 <span class="hidden sm:inline">مكتوم</span>';
+      }
+    }
+
+    function playTone(freq, duration, type = 'sine', delay = 0, gainVal = 0.16) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(gainVal, ctx.currentTime + delay + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration + 0.02);
+    }
+
+    function playCorrectSound() {
+      playTone(523.25, 0.14, 'triangle', 0, 0.18);   // C5
+      playTone(659.25, 0.14, 'triangle', 0.08, 0.18); // E5
+      playTone(783.99, 0.28, 'triangle', 0.16, 0.22); // G5
+    }
+
+    function playWrongSound() {
+      playTone(220, 0.12, 'sawtooth', 0, 0.08);
+      playTone(170, 0.16, 'sawtooth', 0.09, 0.08);
+    }
+
+    function playHintSound() {
+      playTone(880, 0.12, 'sine', 0, 0.12);
+      playTone(1046.5, 0.2, 'sine', 0.1, 0.12);
+    }
+
+    function playWinFanfare() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => playTone(n, 0.25, 'triangle', i * 0.12, 0.2));
+    }
+
+    /* =====================================================================
+       2. VISUAL EFFECTS: SPARKLES & CONFETTI
+    ===================================================================== */
+    function spawnSparkles(x, y) {
+      const emojis = ['⭐', '✨', '🌟', '🎉', '💚'];
+      for (let i = 0; i < 10; i++) {
+        const el = document.createElement('div');
+        el.className = 'sparkle-particle';
+        el.textContent = emojis[i % emojis.length];
+        const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+        const dist = 45 + Math.random() * 55;
+        el.style.left = x + 'px';
+        el.style.top = y + 'px';
+        el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        el.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 750);
+      }
+    }
+
+    let confettiAnimId = null;
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#facc15', '#22c55e', '#38bdf8', '#f472b6', '#fb923c', '#a78bfa'];
+      const particles = Array.from({ length: 110 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.4,
+        w: 8 + Math.random() * 8,
+        h: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 3 + Math.random() * 4,
+        vx: (Math.random() - 0.5) * 3,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 10
+      }));
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      let frames = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 160) {
+          confettiAnimId = requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      tick();
+    }
+
+    /* =====================================================================
+       3. NAVIGATION, LEVEL SELECTOR & CELEBRATION MODAL
+    ===================================================================== */
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.getElementById('header-home-btn').classList.toggle('hidden', id === 'screen-home');
+      closeModal();
+    }
+
+    function goHome() {
+      showScreen('screen-home');
+    }
+
+    function openLevelSelect(gameType) {
+      const isDiff = gameType === 'diff';
+      document.getElementById('levels-icon').textContent = isDiff ? '🔍' : '🧺';
+      document.getElementById('levels-title').textContent = isDiff
+        ? 'طلع الاختلافات - اختار المرحلة'
+        : 'دور في الكركبة - اختار المرحلة';
+
+      const stages = isDiff ? DIFF_STAGES : CLUTTER_STAGES;
+      const grid = document.getElementById('levels-grid');
+      grid.innerHTML = stages.map((st, idx) => {
+        const colorCls = isDiff
+          ? 'from-emerald-400 to-teal-500 border-emerald-200 text-emerald-700'
+          : 'from-amber-400 to-orange-500 border-orange-200 text-orange-700';
+        const onClickFn = isDiff ? `startDiffGame(${idx})` : `startClutterGame(${idx})`;
+        return `
+          <button onclick="${onClickFn}" class="btn-kid bg-white rounded-3xl p-3 sm:p-4 shadow-md border-4 ${colorCls.split(' ')[2]} flex flex-col items-center text-center">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${colorCls.split(' ')[0]} ${colorCls.split(' ')[1]} text-white font-black text-xl flex items-center justify-center shadow mb-2">
+              ${idx + 1}
+            </div>
+            <div class="text-3xl mb-1">${st.icon}</div>
+            <div class="text-xs sm:text-sm font-black ${colorCls.split(' ')[3]} leading-snug">${st.name}</div>
+          </button>
+        `;
+      }).join('');
+
+      showScreen('screen-levels');
+    }
+
+    function showModal(title, subtitle, buttonsHtml) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-subtitle').textContent = subtitle;
+      document.getElementById('modal-buttons').innerHTML = buttonsHtml;
+      const modal = document.getElementById('celebration-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      launchConfetti();
+      playWinFanfare();
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('celebration-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /* =====================================================================
+       4. GAME 1: SPOT THE DIFFERENCES (10 DISTINCT SVG SCENES)
+       SVG viewBox: 0 0 600 400
+    ===================================================================== */
+    const DIFF_STAGES = [
+      {
+        name: 'الحديقة المشمسة', icon: '🌻', sky: ['#38bdf8', '#bae6fd'], ground: '#4ade80', groundDark: '#22c55e',
+        items: [
+          { x: 100, y: 78, e: '☀️', s: 78, alt: '😎', label: 'الشمس' },
+          { x: 265, y: 78, e: '☁️', s: 68, alt: '', label: 'السحابة' },
+          { x: 195, y: 242, e: '🏠', s: 120, alt: '🏡', label: 'البيت' },
+          { x: 465, y: 205, e: '🌳', s: 135, alt: '🌲', label: 'الشجرة' },
+          { x: 350, y: 135, e: '🐦', s: 56, alt: '🦋', label: 'العصفورة' }
+        ],
+        decor: [
+          { x: 92, y: 332, e: '🌷', s: 52 }, { x: 335, y: 335, e: '🌻', s: 52 },
+          { x: 495, y: 80, e: '🪁', s: 54 }, { x: 525, y: 325, e: '🪨', s: 44 }
+        ]
+      },
+      {
+        name: 'تحت البحر', icon: '🐠', sky: ['#0284c7', '#0369a1'], ground: '#f59e0b', groundDark: '#d97706',
+        items: [
+          { x: 130, y: 120, e: '🐠', s: 74, alt: '🐡', label: 'السمكة' },
+          { x: 450, y: 140, e: '🐙', s: 82, alt: '🦑', label: 'الأخطبوط' },
+          { x: 295, y: 315, e: '⭐', s: 66, alt: '🌟', label: 'نجمة البحر' },
+          { x: 145, y: 300, e: '🪸', s: 76, alt: '🌿', label: 'الشعب المرجانية' },
+          { x: 465, y: 290, e: 'SUB', s: 76, custom: ['🚤', '🚢'], label: 'الغواصة' }
+        ],
+        decor: [
+          { x: 260, y: 95, e: '🫧', s: 50 }, { x: 380, y: 75, e: '🫧', s: 42 },
+          { x: 85, y: 225, e: '🐟', s: 52 }, { x: 525, y: 225, e: '🐚', s: 50 }
+        ]
+      },
+      {
+        name: 'المزرعة السعيدة', icon: '🐄', sky: ['#60a5fa', '#dbeafe'], ground: '#86efac', groundDark: '#22c55e',
+        items: [
+          { x: 115, y: 80, e: '☀️', s: 72, alt: '🌤️', label: 'الشمس' },
+          { x: 190, y: 235, e: '🛖', s: 112, alt: ' barns', custom: ['🏠', '🛖'], label: 'البيت' },
+          { x: 440, y: 255, e: '🚜', s: 88, alt: '🚚', label: 'الجرار' },
+          { x: 310, y: 275, e: '🐄', s: 78, alt: '🐑', label: 'البقرة' },
+          { x: 505, y: 175, e: '🌳', s: 110, alt: '🌴', label: 'الشجرة' }
+        ],
+        decor: [
+          { x: 345, y: 75, e: '☁️', s: 64 }, { x: 105, y: 330, e: '🌻', s: 52 },
+          { x: 255, y: 335, e: '🐓', s: 50 }, { x: 495, y: 330, e: '🌾', s: 52 }
+        ]
+      },
+      {
+        name: 'رحلة الفضاء', icon: '🚀', sky: ['#0f172a', '#1e1b4b'], ground: '#475569', groundDark: '#334155',
+        items: [
+          { x: 165, y: 155, e: '🚀', s: 94, alt: '🛸', label: 'الصاروخ' },
+          { x: 455, y: 115, e: '🪐', s: 90, alt: '🌍', label: 'الكوكب' },
+          { x: 110, y: 280, e: '🌕', s: 76, alt: '🌙', label: 'القمر' },
+          { x: 315, y: 95, e: '⭐', s: 64, alt: '💫', label: 'النجمة' },
+          { x: 445, y: 275, e: '👨‍🚀', s: 80, alt: '👾', label: 'رائد الفضاء' }
+        ],
+        decor: [
+          { x: 275, y: 245, e: '✨', s: 44 }, { x: 530, y: 210, e: '☄️', s: 54 },
+          { x: 65, y: 90, e: '✨', s: 42 }, { x: 375, y: 175, e: '🌟', s: 42 }
+        ]
+      },
+      {
+        name: 'الغابة الجميلة', icon: '🦁', sky: ['#7dd3fc', '#e0f2fe'], ground: '#4ade80', groundDark: '#16a34a',
+        items: [
+          { x: 135, y: 195, e: '🌴', s: 120, alt: '🌳', label: 'النخلة' },
+          { x: 465, y: 265, e: '🦁', s: 84, alt: '🐯', label: 'الأسد' },
+          { x: 295, y: 165, e: '🐒', s: 74, alt: '🦜', label: 'القرد' },
+          { x: 205, y: 315, e: '🌊', s: 82, alt: '🪨', label: 'النهر' },
+          { x: 470, y: 100, e: '⛰️', s: 108, alt: '🌋', label: 'الجبل' }
+        ],
+        decor: [
+          { x: 105, y: 72, e: '☀️', s: 62 }, { x: 345, y: 325, e: '🌿', s: 50 },
+          { x: 535, y: 195, e: '🌲', s: 78 }, { x: 280, y: 70, e: '☁️', s: 58 }
+        ]
+      },
+      {
+        name: 'الشاطئ والصيف', icon: '🏖️', sky: ['#38bdf8', '#e0f2fe'], ground: '#fde68a', groundDark: '#f59e0b',
+        items: [
+          { x: 160, y: 255, e: '⛱️', s: 102, alt: '⛺', label: 'الشمسية' },
+          { x: 310, y: 285, e: '⚽', s: 64, alt: '🏀', label: 'الكورة' },
+          { x: 465, y: 265, e: '🏰', s: 86, alt: '🪣', label: 'قلعة الرمل' },
+          { x: 430, y: 120, e: '⛵', s: 82, alt: '🚤', label: 'المركب' },
+          { x: 115, y: 80, e: '☀️', s: 76, alt: '🌈', label: 'الشمس' }
+        ],
+        decor: [
+          { x: 285, y: 78, e: '☁️', s: 60 }, { x: 215, y: 335, e: '🦀', s: 46 },
+          { x: 525, y: 330, e: '🐚', s: 46 }, { x: 90, y: 320, e: '🩴', s: 44 }
+        ]
+      },
+      {
+        name: 'المدينة الكبيرة', icon: '🏙️', sky: ['#93c5fd', '#eff6ff'], ground: '#94a3b8', groundDark: '#475569',
+        items: [
+          { x: 145, y: 195, e: '🏢', s: 116, alt: '🏥', label: 'العمارة' },
+          { x: 295, y: 295, e: '🚗', s: 84, alt: '🚕', label: 'العربية' },
+          { x: 455, y: 235, e: '🚦', s: 78, alt: '🛑', label: 'إشارة المرور' },
+          { x: 435, y: 88, e: '✈️', s: 80, alt: '🚁', label: 'الطيارة' },
+          { x: 165, y: 78, e: '☁️', s: 72, alt: '🌧️', label: 'السحابة' }
+        ],
+        decor: [
+          { x: 310, y: 185, e: '🏫', s: 88 }, { x: 530, y: 285, e: '🌳', s: 74 },
+          { x: 85, y: 300, e: '🚲', s: 52 }, { x: 295, y: 82, e: '☀️', s: 58 }
+        ]
+      },
+      {
+        name: 'غرفة الألعاب', icon: '🧸', sky: ['#fef3c7', '#fde68a'], ground: '#fca5a5', groundDark: '#f87171',
+        items: [
+          { x: 155, y: 265, e: '🛏️', s: 112, alt: '🛋️', label: 'السرير' },
+          { x: 455, y: 245, e: '🤖', s: 84, alt: '🧸', label: 'الروبوت' },
+          { x: 305, y: 295, e: '🏀', s: 66, alt: '⚽', label: 'الكورة' },
+          { x: 285, y: 105, e: '⏰', s: 68, alt: '🕰️', label: 'الساعة' },
+          { x: 475, y: 105, e: '🖼️', s: 74, alt: '🪞', label: 'البرواز' }
+        ],
+        decor: [
+          { x: 120, y: 105, e: '📚', s: 64 }, { x: 375, y: 295, e: '🚗', s: 50 },
+          { x: 105, y: 335, e: '🎁', s: 52 }, { x: 530, y: 325, e: '🪴', s: 56 }
+        ]
+      },
+      {
+        name: 'القطب الجليدي', icon: '🐧', sky: ['#bae6fd', '#f0f9ff'], ground: '#e2e8f0', groundDark: '#cbd5e1',
+        items: [
+          { x: 165, y: 235, e: 'IGLOO', s: 106, custom: ['⛺', '🏠'], label: 'الكوخ' },
+          { x: 315, y: 270, e: '🐧', s: 78, alt: '🐻‍❄️', label: 'البطريق' },
+          { x: 465, y: 245, e: '☃️', s: 94, alt: '⛄', label: 'رجل الثلج' },
+          { x: 265, y: 95, e: '❄️', s: 68, alt: '⭐', label: 'ندفة الثلج' },
+          { x: 465, y: 95, e: '⛰️', s: 100, alt: '🏔️', label: 'الجبل' }
+        ],
+        decor: [
+          { x: 100, y: 80, e: '☀️', s: 62 }, { x: 110, y: 330, e: '🧊', s: 52 },
+          { x: 400, y: 330, e: '🌲', s: 70 }, { x: 530, y: 185, e: '❄️', s: 44 }
+        ]
+      },
+      {
+        name: 'قلعة الخيال', icon: '🏰', sky: ['#c4b5fd', '#fce7f3'], ground: '#86efac', groundDark: '#22c55e',
+        items: [
+          { x: 295, y: 225, e: '🏰', s: 132, alt: '🏯', label: 'القلعة' },
+          { x: 125, y: 105, e: '🌈', s: 92, alt: '☁️', label: 'قوس قزح' },
+          { x: 470, y: 110, e: '🎈', s: 78, alt: '🪁', label: 'البالونة' },
+          { x: 125, y: 280, e: '👑', s: 68, alt: '💎', label: 'التاج' },
+          { x: 470, y: 280, e: '🌳', s: 98, alt: '🌸', label: 'الشجرة' }
+        ],
+        decor: [
+          { x: 215, y: 82, e: '✨', s: 48 }, { x: 385, y: 82, e: '⭐', s: 48 },
+          { x: 220, y: 330, e: '🌷', s: 48 }, { x: 375, y: 330, e: '🦋', s: 48 }
+        ]
+      }
+    ];
+
+    let currentDiffStageIndex = 0;
+    let foundDiffs = new Set();
+    let activeHintDiffId = null;
+    let hintDiffTimer = null;
+
+    function buildDiffSVG(stage, isSecond) {
+      let decorSvg = stage.decor.map(d =>
+        `<text x="${d.x}" y="${d.y}" font-size="${d.s}" text-anchor="middle" dominant-baseline="central">${d.e}</text>`
+      ).join('');
+
+      let itemsSvg = stage.items.map((item, idx) => {
+        const displayEmoji = item.custom
+          ? (isSecond ? item.custom[1] : item.custom[0])
+          : (isSecond ? item.alt : item.e);
+        return `<text x="${item.x}" y="${item.y}" font-size="${item.s}" text-anchor="middle" dominant-baseline="central">${displayEmoji}</text>`;
+      }).join('');
+
+      let overlays = '';
+      stage.items.forEach((item, idx) => {
+        const id = `d-${idx}`;
+        const r = Math.max(38, item.s * 0.52);
+        if (foundDiffs.has(id)) {
+          overlays += `
+            <circle cx="${item.x}" cy="${item.y}" r="${r}"
+              fill="rgba(34,197,94,0.22)" stroke="#16a34a" stroke-width="6"
+              class="circle-pop" />
+          `;
+        } else if (activeHintDiffId === id) {
+          overlays += `
+            <circle cx="${item.x}" cy="${item.y}" r="${r + 5}"
+              fill="rgba(250,204,21,0.25)" stroke="#f59e0b" stroke-width="6" stroke-dasharray="10 6"
+              class="hint-pulse" />
+          `;
+        }
+      });
+
+      return `
+      <svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="dsky-${currentDiffStageIndex}-${isSecond ? 2 : 1}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${stage.sky[0]}"/>
+            <stop offset="100%" stop-color="${stage.sky[1]}"/>
+          </linearGradient>
+        </defs>
+        <rect width="600" height="400" fill="url(#dsky-${currentDiffStageIndex}-${isSecond ? 2 : 1})"/>
+        <path d="M0 295 Q150 255 320 295 T600 285 L600 400 L0 400 Z" fill="${stage.ground}"/>
+        <path d="M0 325 Q200 295 420 330 T600 320 L600 400 L0 400 Z" fill="${stage.groundDark}"/>
+        ${decorSvg}
+        ${itemsSvg}
+        ${overlays}
+      </svg>`;
+    }
+
+    function renderDiffScenes() {
+      const stage = DIFF_STAGES[currentDiffStageIndex];
+      document.getElementById('diff-stage-icon').textContent = stage.icon;
+      document.getElementById('diff-stage-title').textContent = `المرحلة ${currentDiffStageIndex + 1}: ${stage.name}`;
+
+      // Render SVG + Percentage-based CSS overlay circles for guaranteed crisp visibility & exact alignment
+      const buildOverlaysHtml = () => {
+        return stage.items.map((item, idx) => {
+          const id = `d-${idx}`;
+          const leftPct = (item.x / 600) * 100;
+          const topPct = (item.y / 400) * 100;
+          const diameterPct = (Math.max(82, item.s * 1.12) / 600) * 100;
+          const heightPct = (Math.max(82, item.s * 1.12) / 400) * 100;
+
+          if (foundDiffs.has(id)) {
+            return `<div class="diff-circle-found" style="left:${leftPct}%; top:${topPct}%; width:${diameterPct}%; height:${heightPct}%;"></div>`;
+          } else if (activeHintDiffId === id) {
+            return `<div class="diff-circle-hint" style="left:${leftPct}%; top:${topPct}%; width:${diameterPct}%; height:${heightPct}%;"></div>`;
+          }
+          return '';
+        }).join('');
+      };
+
+      const overlaysHtml = buildOverlaysHtml();
+      document.getElementById('diff-scene-1').innerHTML = buildDiffSVG(stage, false) + overlaysHtml;
+      document.getElementById('diff-scene-2').innerHTML = buildDiffSVG(stage, true) + overlaysHtml;
+      document.getElementById('diff-score').textContent = foundDiffs.size;
+
+      const chipsEl = document.getElementById('diff-chips');
+      chipsEl.innerHTML = stage.items.map((d, idx) => {
+        const isFound = foundDiffs.has(`d-${idx}`);
+        return `<span class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold border-2 transition-all ${
+          isFound
+            ? 'bg-emerald-100 border-emerald-400 text-emerald-800'
+            : 'bg-white/80 border-slate-200 text-slate-400'
+        }">${isFound ? '✅ ' + d.label : '❓ اختلاف مستخبي'}</span>`;
+      }).join('');
+    }
+
+    function startDiffGame(stageIndex = 0) {
+      currentDiffStageIndex = stageIndex;
+      foundDiffs = new Set();
+      activeHintDiffId = null;
+      if (hintDiffTimer) clearTimeout(hintDiffTimer);
+      renderDiffScenes();
+      showScreen('screen-diff');
+    }
+
+    function handleDiffClick(event, sceneNum) {
+      const stage = DIFF_STAGES[currentDiffStageIndex];
+      const container = document.getElementById(`diff-scene-${sceneNum}`);
+      const rect = container.getBoundingClientRect();
+      const clickX = ((event.clientX - rect.left) / rect.width) * 600;
+      const clickY = ((event.clientY - rect.top) / rect.height) * 400;
+
+      const hitIndex = stage.items.findIndex((item, idx) => {
+        if (foundDiffs.has(`d-${idx}`)) return false;
+        // Generous kid-friendly hitbox radius for touchscreens & tablets
+        const hitRadius = Math.max(58, item.s * 0.72);
+        return Math.hypot(clickX - item.x, clickY - item.y) <= hitRadius;
+      });
+
+      if (hitIndex !== -1) {
+        const hitId = `d-${hitIndex}`;
+        foundDiffs.add(hitId);
+        if (activeHintDiffId === hitId) activeHintDiffId = null;
+        playCorrectSound();
+        spawnSparkles(event.clientX, event.clientY);
+        renderDiffScenes();
+
+        if (foundDiffs.size === stage.items.length) {
+          setTimeout(() => {
+            const hasNext = currentDiffStageIndex < DIFF_STAGES.length - 1;
+            const nextBtn = hasNext
+              ? `<button onclick="startDiffGame(${currentDiffStageIndex + 1})" class="btn-kid bg-emerald-500 hover:bg-emerald-400 text-white font-black px-6 py-3 rounded-2xl shadow-md">المرحلة اللي بعدها ⬅️</button>`
+              : `<button onclick="startDiffGame(0)" class="btn-kid bg-amber-500 hover:bg-amber-400 text-white font-black px-6 py-3 rounded-2xl shadow-md">العب من الأول 🔄</button>`;
+            showModal(
+              hasNext ? 'عاش يا حمزة! برافو عليك! 🎉' : 'بطل الأبطال! خلصت الـ 10 مراحل! 🏆',
+              hasNext ? `لقيت الـ 5 اختلافات في "${stage.name}"!` : 'أنت كسبت كل مراحل طلع الاختلافات يا بطل!',
+              `${nextBtn}<button onclick="openLevelSelect('diff')" class="btn-kid bg-indigo-100 hover:bg-indigo-200 text-indigo-700 font-black px-5 py-3 rounded-2xl">المراحل 📋</button>`
+            );
+          }, 450);
+        }
+      } else {
+        playWrongSound();
+        container.classList.remove('shake');
+        void container.offsetWidth;
+        container.classList.add('shake');
+      }
+    }
+
+    function giveDiffHint() {
+      const stage = DIFF_STAGES[currentDiffStageIndex];
+      const remIdx = stage.items.findIndex((_, idx) => !foundDiffs.has(`d-${idx}`));
+      if (remIdx === -1) return;
+      activeHintDiffId = `d-${remIdx}`;
+      playHintSound();
+      renderDiffScenes();
+      if (hintDiffTimer) clearTimeout(hintDiffTimer);
+      hintDiffTimer = setTimeout(() => {
+        activeHintDiffId = null;
+        renderDiffScenes();
+      }, 2800);
+    }
+
+    /* =====================================================================
+       5. GAME 2: FIND IN CLUTTER (10 STAGES WITH RANDOM SHUFFLING)
+    ===================================================================== */
+    const CLUTTER_STAGES = [
+      {
+        name: 'أدوات البيت', icon: '🏠',
+        bgStyle: 'background: linear-gradient(180deg, #fef3c7 0%, #fde68a 58%, #d6b287 58%, #c09668 100%);',
+        distractors: ['🛋️','🪑','🖼️','📚','🧸','⚽','🎒','💡','🪴','⏰','📦','🧦','🧢','📖'],
+        targets: [
+          { id: 'bottle', label: 'قزازة', emoji: '🧴' },
+          { id: 'cup',    label: 'كوباية', emoji: '🥤' },
+          { id: 'plate',  label: 'طبق',    emoji: '🍽️' },
+          { id: 'spoon',  label: 'معلقة',  emoji: '🥄' },
+          { id: 'key',    label: 'مفتاح',  emoji: '🔑' }
+        ]
+      },
+      {
+        name: 'الحيوانات', icon: '🦁',
+        bgStyle: 'background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, #86efac 45%, #4ade80 100%);',
+        distractors: ['🌳','🌲','☁️','☀️','🌿','🪨','🌻','🌷','🍄','🌴','🌵','🍂','🪵'],
+        targets: [
+          { id: 'cat',    label: 'قطة',   emoji: '🐱' },
+          { id: 'dog',    label: 'كلب',   emoji: '🐶' },
+          { id: 'duck',   label: 'بطة',   emoji: '🦆' },
+          { id: 'rabbit', label: 'أرنب',  emoji: '🐰' },
+          { id: 'lion',   label: 'أسد',   emoji: '🦁' }
+        ]
+      },
+      {
+        name: 'الفواكه', icon: '🍎',
+        bgStyle: 'background: linear-gradient(180deg, #ffedd5 0%, #fed7aa 55%, #fef9c3 55%, #fde047 100%);',
+        distractors: ['🧺','🍽️','🥄','🥣','🧁','🍩','🍪','🍫','🥨','🥐','🍞','🥛','🧃'],
+        targets: [
+          { id: 'apple',  label: 'تفاحة',   emoji: '🍎' },
+          { id: 'banana', label: 'موزة',    emoji: '🍌' },
+          { id: 'orange', label: 'برتقالة', emoji: '🍊' },
+          { id: 'straw',  label: 'فراولة',  emoji: '🍓' },
+          { id: 'grape',  label: 'عنب',     emoji: '🍇' }
+        ]
+      },
+      {
+        name: 'الخضار', icon: '🥕',
+        bgStyle: 'background: linear-gradient(180deg, #ecfccb 0%, #d9f99d 55%, #a7f3d0 55%, #6ee7b7 100%);',
+        distractors: ['🧺','🥄','🍴','🔪','🥣','🥗','🍄','🌿','🌻','🪴','🧂','🫙','📦'],
+        targets: [
+          { id: 'carrot',   label: 'جزرة',    emoji: '🥕' },
+          { id: 'tomato',   label: 'طماطم',   emoji: '🍅' },
+          { id: 'cucumber', label: 'خيارة',   emoji: '🥒' },
+          { id: 'corn',     label: 'ذرة',     emoji: '🌽' },
+          { id: 'eggplant', label: 'باذنجان', emoji: '🍆' }
+        ]
+      },
+      {
+        name: 'أدوات المدرسة', icon: '🎒',
+        bgStyle: 'background: linear-gradient(180deg, #e0e7ff 0%, #c7d2fe 55%, #f1f5f9 55%, #cbd5e1 100%);',
+        distractors: ['🖍️','🖌️','📎','📌','📒','📓','🗂️','🖥️','⏰','🧮','🌍','💡','🪑'],
+        targets: [
+          { id: 'pen',      label: 'قلم',   emoji: '✏️' },
+          { id: 'book',     label: 'كتاب',  emoji: '📖' },
+          { id: 'bag',      label: 'شنطة',  emoji: '🎒' },
+          { id: 'scissors', label: 'مقص',   emoji: '✂️' },
+          { id: 'ruler',    label: 'مسطرة', emoji: '📏' }
+        ]
+      },
+      {
+        name: 'المواصلات', icon: '🚗',
+        bgStyle: 'background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 50%, #cbd5e1 50%, #94a3b8 100%);',
+        distractors: ['🚦','⛽','🛑','🏢','🏠','🌳','☁️','☀️','🌉','🛣️','🏗️','🗼','🏙️'],
+        targets: [
+          { id: 'car',   label: 'عربية',   emoji: '🚗' },
+          { id: 'bus',   label: 'أتوبيس',  emoji: '🚌' },
+          { id: 'plane', label: 'طيارة',   emoji: '✈️' },
+          { id: 'boat',  label: 'مركب',    emoji: '⛵' },
+          { id: 'bike',  label: 'عجلة',    emoji: '🚲' }
+        ]
+      },
+      {
+        name: 'الألعاب', icon: '🧸',
+        bgStyle: 'background: linear-gradient(180deg, #fce7f3 0%, #fbcfe8 55%, #fef3c7 55%, #fde68a 100%);',
+        distractors: ['🎲','🧩','🎯','🥁','🎸','🎹','🤖','🚗','🎀','🎉','🎊','⭐','📦'],
+        targets: [
+          { id: 'ball',    label: 'كورة',      emoji: '⚽' },
+          { id: 'teddy',   label: 'دبدوب',     emoji: '🧸' },
+          { id: 'kite',    label: 'طيارة ورق', emoji: '🪁' },
+          { id: 'balloon', label: 'بالونة',    emoji: '🎈' },
+          { id: 'gift',    label: 'هدية',      emoji: '🎁' }
+        ]
+      },
+      {
+        name: 'الملابس', icon: '👕',
+        bgStyle: 'background: linear-gradient(180deg, #f3e8ff 0%, #e9d5ff 55%, #e2e8f0 55%, #cbd5e1 100%);',
+        distractors: ['🧦','🧤','🧣','👒','👗','🧥','👜','👛','💍','🎀','🪮','🪞','🧺'],
+        targets: [
+          { id: 'shirt',   label: 'قميص',   emoji: '👕' },
+          { id: 'pants',   label: 'بنطلون', emoji: '👖' },
+          { id: 'shoe',    label: 'شوز',    emoji: '👟' },
+          { id: 'cap',     label: 'كاب',    emoji: '🧢' },
+          { id: 'glasses', label: 'نظارة',  emoji: '🕶️' }
+        ]
+      },
+      {
+        name: 'الطبيعة', icon: '🌳',
+        bgStyle: 'background: linear-gradient(180deg, #7dd3fc 0%, #bae6fd 50%, #86efac 50%, #4ade80 100%);',
+        distractors: ['☁️','🌈','🌧️','🍀','🌿','🍃','🍂','🌻','🌷','🪨','⛰️','🦋','🐝'],
+        targets: [
+          { id: 'sun',    label: 'شمس',   emoji: '☀️' },
+          { id: 'star',   label: 'نجمة',  emoji: '⭐' },
+          { id: 'moon',   label: 'قمر',   emoji: '🌙' },
+          { id: 'flower', label: 'وردة',  emoji: '🌹' },
+          { id: 'tree',   label: 'شجرة',  emoji: '🌳' }
+        ]
+      },
+      {
+        name: 'البحر والصيف', icon: '🏖️',
+        bgStyle: 'background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 48%, #fde68a 48%, #f59e0b 100%);',
+        distractors: ['🦀','🐙','⛵','🏖️','🩴','🕶️','🫧','🌊','🪣','🌴','🥥','🍉','🐬'],
+        targets: [
+          { id: 'fish',     label: 'سمكة',     emoji: '🐠' },
+          { id: 'shell',    label: 'قوقعة',    emoji: '🐚' },
+          { id: 'starfish', label: 'نجمة بحر', emoji: '⭐' },
+          { id: 'icecream', label: 'أيس كريم', emoji: '🍦' },
+          { id: 'umbrella', label: 'شمسية',    emoji: '⛱️' }
+        ]
+      }
+    ];
+
+    let currentStageIndex = 0;
+    let foundClutterIds = new Set();
+
+    // Generates well-spaced random positions on a shuffled grid so items never stack completely
+    function generateShuffledSlots(count) {
+      const cols = 6;
+      const rows = 4;
+      const slots = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = 10 + (c / (cols - 1)) * 80 + (Math.random() - 0.5) * 6;
+          const y = 14 + (r / (rows - 1)) * 72 + (Math.random() - 0.5) * 6;
+          const rot = Math.round((Math.random() - 0.5) * 34);
+          const size = (2.6 + Math.random() * 0.9).toFixed(2) + 'rem';
+          slots.push({ x, y, rot, size });
+        }
+      }
+      // Fisher-Yates shuffle
+      for (let i = slots.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [slots[i], slots[j]] = [slots[j], slots[i]];
+      }
+      return slots.slice(0, count);
+    }
+
+    function startClutterGame(stageIndex) {
+      currentStageIndex = stageIndex;
+      foundClutterIds = new Set();
+      renderClutterStage();
+      showScreen('screen-clutter');
+    }
+
+    function renderClutterStage() {
+      const stage = CLUTTER_STAGES[currentStageIndex];
+      document.getElementById('clutter-stage-icon').textContent = stage.icon;
+      document.getElementById('clutter-stage-title').textContent = `المرحلة ${currentStageIndex + 1}: ${stage.name}`;
+      document.getElementById('clutter-score').textContent = foundClutterIds.size;
+      document.getElementById('clutter-total').textContent = stage.targets.length;
+
+      // Render Labeled Collection Boxes (الصناديق المكتوب عليها اسم الحاجة)
+      const trayEl = document.getElementById('clutter-tray');
+      trayEl.innerHTML = stage.targets.map(t => {
+        const isFound = foundClutterIds.has(t.id);
+        return `
+          <div id="slot-${t.id}" class="flex flex-col items-center justify-center rounded-2xl p-2 sm:p-2.5 border-2 transition-all ${
+            isFound
+              ? 'bg-emerald-50 border-emerald-400 shadow-sm'
+              : 'bg-slate-50 border-dashed border-slate-300'
+          }">
+            <div class="relative text-2xl sm:text-4xl leading-none mb-1 ${isFound ? '' : 'opacity-25 grayscale'}">
+              ${t.emoji}
+              ${isFound ? '<span class="absolute -top-1 -left-2 text-base sm:text-lg">✅</span>' : ''}
+            </div>
+            <span class="text-[11px] sm:text-sm font-black ${isFound ? 'text-emerald-700' : 'text-slate-600'} text-center leading-tight">
+              ${t.label}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      // Render Cluttered Scene with freshly shuffled positions
+      const sceneEl = document.getElementById('clutter-scene');
+      sceneEl.setAttribute('style', stage.bgStyle);
+
+      const totalItems = stage.distractors.length + stage.targets.length;
+      const slots = generateShuffledSlots(totalItems);
+
+      let html = '';
+      // Decorative distractor items
+      stage.distractors.forEach((emoji, idx) => {
+        const p = slots[idx];
+        html += `<div class="clutter-item pointer-events-none" style="left:${p.x}%; top:${p.y}%; font-size:${p.size}; transform:translate(-50%,-50%) rotate(${p.rot}deg);">${emoji}</div>`;
+      });
+
+      // Hidden target items
+      stage.targets.forEach((t, idx) => {
+        const p = slots[stage.distractors.length + idx];
+        const hiddenClass = foundClutterIds.has(t.id) ? 'found-hidden' : '';
+        html += `<button type="button" id="clutter-target-${t.id}" onclick="handleClutterTargetClick(event, '${t.id}')"
+          class="clutter-item ${hiddenClass}"
+          aria-label="${t.label}"
+          style="left:${p.x}%; top:${p.y}%; font-size:${p.size}; transform:translate(-50%,-50%) rotate(${p.rot}deg); z-index: 20;">
+          ${t.emoji}
+        </button>`;
+      });
+
+      sceneEl.innerHTML = html;
+    }
+
+    function handleClutterBackgroundClick(event) {
+      // Only shake if tapping empty area, not a target button
+      if (event.target.id === 'clutter-scene') {
+        playWrongSound();
+        const sceneEl = document.getElementById('clutter-scene');
+        sceneEl.classList.remove('shake');
+        void sceneEl.offsetWidth;
+        sceneEl.classList.add('shake');
+      }
+    }
+
+    function handleClutterTargetClick(event, targetId) {
+      event.stopPropagation();
+      if (foundClutterIds.has(targetId)) return;
+
+      const stage = CLUTTER_STAGES[currentStageIndex];
+      const target = stage.targets.find(t => t.id === targetId);
+      const sourceEl = document.getElementById(`clutter-target-${targetId}`);
+      const slotEl = document.getElementById(`slot-${targetId}`);
+      if (!target || !sourceEl || !slotEl) return;
+
+      foundClutterIds.add(targetId);
+      playCorrectSound();
+
+      // Calculate flying animation coordinates
+      const srcRect = sourceEl.getBoundingClientRect();
+      const dstRect = slotEl.getBoundingClientRect();
+
+      spawnSparkles(srcRect.left + srcRect.width / 2, srcRect.top + srcRect.height / 2);
+
+      // Hide original item in scene
+      sourceEl.classList.remove('hint-wiggle');
+      sourceEl.classList.add('found-hidden');
+
+      // Create flying clone
+      const flyer = document.createElement('div');
+      flyer.className = 'flying-item';
+      flyer.textContent = target.emoji;
+      flyer.style.left = (srcRect.left + srcRect.width / 2) + 'px';
+      flyer.style.top = (srcRect.top + srcRect.height / 2) + 'px';
+      flyer.style.fontSize = sourceEl.style.fontSize || '2.8rem';
+      flyer.style.transform = 'translate(-50%, -50%) scale(1.25)';
+      document.body.appendChild(flyer);
+
+      const dx = (dstRect.left + dstRect.width / 2) - (srcRect.left + srcRect.width / 2);
+      const dy = (dstRect.top + dstRect.height / 2) - (srcRect.top + srcRect.height / 2);
+
+      requestAnimationFrame(() => {
+        flyer.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.85)`;
+      });
+
+      setTimeout(() => {
+        flyer.remove();
+        document.getElementById('clutter-score').textContent = foundClutterIds.size;
+
+        // Update slot appearance with checkmark & celebrate
+        slotEl.className = 'flex flex-col items-center justify-center rounded-2xl p-2 sm:p-2.5 border-2 transition-all bg-emerald-50 border-emerald-400 shadow-sm slot-celebrate';
+        slotEl.innerHTML = `
+          <div class="relative text-2xl sm:text-4xl leading-none mb-1">
+            ${target.emoji}
+            <span class="absolute -top-1 -left-2 text-base sm:text-lg">✅</span>
+          </div>
+          <span class="text-xs sm:text-sm font-black text-emerald-700">${target.label}</span>
+        `;
+
+        // Check if stage completed
+        if (foundClutterIds.size === stage.targets.length) {
+          setTimeout(() => {
+            const hasNext = currentStageIndex < CLUTTER_STAGES.length - 1;
+            const nextBtn = hasNext
+              ? `<button onclick="startClutterGame(${currentStageIndex + 1})" class="btn-kid bg-orange-500 hover:bg-orange-400 text-white font-black px-5 py-3 rounded-2xl shadow-md">المرحلة اللي بعدها ⬅️</button>`
+              : `<button onclick="startClutterGame(0)" class="btn-kid bg-amber-500 hover:bg-amber-400 text-white font-black px-5 py-3 rounded-2xl shadow-md">العب من الأول 🔄</button>`;
+            showModal(
+              hasNext ? 'برافو يا بطل! لقيت كل حاجة! 🎉' : 'بطل الأبطال! خلصت الـ 10 مراحل! 🏆',
+              hasNext ? `شاطر يا حمزة! خلصت "${stage.name}"!` : 'أنت لقيت كل الحاجات في كل المراحل!',
+              `
+                ${nextBtn}
+                <button onclick="startClutterGame(${currentStageIndex})" class="btn-kid bg-sky-100 hover:bg-sky-200 text-sky-800 font-black px-5 py-3 rounded-2xl">إعادة اللخبطة 🔀</button>
+              `
+            );
+          }, 420);
+        }
+      }, 680);
+    }
+
+    function giveClutterHint() {
+      const stage = CLUTTER_STAGES[currentStageIndex];
+      const remaining = stage.targets.filter(t => !foundClutterIds.has(t.id));
+      if (remaining.length === 0) return;
+
+      const el = document.getElementById(`clutter-target-${remaining[0].id}`);
+      if (!el) return;
+      playHintSound();
+      el.classList.add('hint-wiggle');
+      setTimeout(() => el.classList.remove('hint-wiggle'), 2600);
+    }
+  </script>
+</body>
+</html>
